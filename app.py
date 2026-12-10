@@ -1,5 +1,6 @@
 import json
 import os
+import time
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -17,6 +18,10 @@ app = FastAPI(title="BriefReady", version="2.0.0")
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+GEMINI_FALLBACK_MODEL = os.getenv(
+    "GEMINI_FALLBACK_MODEL",
+    ""
+).strip()
 
 class Request(BaseModel):
     request: str = Field(min_length=15, max_length=12000)
@@ -114,6 +119,50 @@ Rules:
 9. Return only data matching the required JSON schema. Do not use markdown fences.
 """
 
+def generate_with_fallback(client, prompt):
+    models = [GEMINI_MODEL]
+
+    if GEMINI_FALLBACK_MODEL and GEMINI_FALLBACK_MODEL != GEMINI_MODEL:
+        models.append(GEMINI_FALLBACK_MODEL)
+
+    last_error = None
+
+    for model in models:
+        for attempt in range(2):
+            try:
+                print(f"Trying Gemini model: {model}")
+
+                response = client.models.generate_content(
+                    model=model,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=RESPONSE_SCHEMA,
+                        temperature=0.2,
+                        max_output_tokens=6000,
+                    ),
+                )
+
+                if not response.text:
+                    raise ValueError("Empty Gemini response.")
+
+                print(f"Gemini success: {model}")
+                return response.text
+
+            except Exception as exc:
+                last_error = exc
+                print(
+                    f"Model {model}, attempt {attempt + 1} failed: "
+                    f"{type(exc).__name__}"
+                )
+
+                if attempt == 0:
+                    time.sleep(2)
+
+        print(f"Switching to fallback model: {model}")
+
+    raise last_error
+
 def analyze_with_gemini(project_request: str) -> dict:
     if not GEMINI_API_KEY:
         raise HTTPException(
@@ -128,30 +177,22 @@ def analyze_with_gemini(project_request: str) -> dict:
         f"CLIENT REQUEST:\n{project_request}"
     )
 
+   
     try:
-        response = client.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=RESPONSE_SCHEMA,
-                temperature=0.2,
-                max_output_tokens=6000,
-            ),
-        )
-        raw_text = response.text
-        if not raw_text:
-            raise ValueError("The model returned an empty response.")
+        raw_text = generate_with_fallback(client, prompt)
         result = json.loads(raw_text)
+
     except HTTPException:
         raise
+
     except Exception as exc:
-        # Keep credentials and provider internals out of browser-facing errors.
         print(f"Gemini analysis error: {type(exc).__name__}: {exc}")
+
         raise HTTPException(
             status_code=502,
-            detail="Gemini could not analyse this request right now. Check the API key, model availability, quota, and server log, then try again."
+            detail="AI analysis is temporarily unavailable. Please try again shortly."
         ) from exc
+
 
     # Defensive checks and stable UI fields.
     required_lists = ("confirmed", "unclear", "missing", "deliverables", "questions", "brief")
@@ -163,8 +204,13 @@ def analyze_with_gemini(project_request: str) -> dict:
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "ai_provider": "Gemini", "configured": bool(GEMINI_API_KEY), "model": GEMINI_MODEL}
-
+    return {
+        "status": "ok",
+        "ai_provider": "Gemini",
+        "configured": bool(GEMINI_API_KEY),
+        "model": GEMINI_MODEL,
+        "fallback_model": GEMINI_FALLBACK_MODEL or None
+    }
 @app.post("/api/analyze")
 def run(x: Request):
     return analyze_with_gemini(x.request)
