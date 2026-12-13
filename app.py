@@ -270,10 +270,10 @@ def next_question(x: ClarifyRequest):
         return {"question": "", "reason": "No unresolved items were found in the analysis.", "complete": True}
     if not GEMINI_API_KEY:
         # Keep the guided workflow usable even if the AI provider is temporarily unavailable.
-        answered_text = {str(a.get("field", "")).lower() for a in x.answered if isinstance(a, dict)}
-        remaining = [u for u in unresolved if u["field"].lower() not in answered_text]
+        asked_text = {str(value).strip().lower() for a in x.answered if isinstance(a, dict) for value in (a.get("field", ""), a.get("question", "")) if value}
+        remaining = [u for u in unresolved if u["field"].strip().lower() not in asked_text and u["question"].strip().lower() not in asked_text]
         if not remaining:
-            return {"question": "", "reason": "All identified questions have been addressed.", "complete": True}
+            return {"question": "", "reason": "All identified questions have been asked. Any skipped items remain unresolved.", "complete": True}
         item = remaining[0]
         return {"question": item["question"] or f"Could you clarify {item['field']}?", "reason": f"This helps confirm {item['field']} before a preview is prepared.", "complete": False}
 
@@ -298,8 +298,8 @@ def next_question(x: ClarifyRequest):
             "complete": result["complete"]
         }
     except Exception:
-        answered_text = {str(a.get("field", "")).lower() for a in x.answered if isinstance(a, dict)}
-        remaining = [u for u in unresolved if u["field"].lower() not in answered_text]
+        asked_text = {str(value).strip().lower() for a in x.answered if isinstance(a, dict) for value in (a.get("field", ""), a.get("question", "")) if value}
+        remaining = [u for u in unresolved if u["field"].strip().lower() not in asked_text and u["question"].strip().lower() not in asked_text]
         if not remaining:
             return {"question": "", "reason": "All identified questions have been addressed.", "complete": True}
         item = remaining[0]
