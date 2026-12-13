@@ -279,8 +279,8 @@ def next_question(x: ClarifyRequest):
 
     prompt = (
         "You are BriefReady's careful requirements interviewer. Ask exactly ONE concise, high-impact "
-        "question about an unresolved decision. Do not ask something already answered. Do not infer an answer. "
-        "If all unresolved items have been answered, set complete=true and question to an empty string. "
+        "question about an unresolved decision. Never repeat a question already asked, even if skipped. Do not ask something already answered. Do not infer an answer. "
+        "If every unresolved item has been asked once, set complete=true and question to an empty string. Skipped items remain unresolved. "
         "Return only JSON matching the schema.\n"
         f"ORIGINAL REQUEST:\n{x.original_request}\n"
         f"UNRESOLVED ITEMS:\n{json.dumps(unresolved, ensure_ascii=False)}\n"
@@ -301,7 +301,7 @@ def next_question(x: ClarifyRequest):
         asked_text = {str(value).strip().lower() for a in x.answered if isinstance(a, dict) for value in (a.get("field", ""), a.get("question", "")) if value}
         remaining = [u for u in unresolved if u["field"].strip().lower() not in asked_text and u["question"].strip().lower() not in asked_text]
         if not remaining:
-            return {"question": "", "reason": "All identified questions have been addressed.", "complete": True}
+            return {"question": "", "reason": "All identified questions have been asked. Any skipped items remain unresolved.", "complete": True}
         item = remaining[0]
         return {"question": item["question"] or f"Could you clarify {item['field']}?", "reason": "AI follow-up is temporarily unavailable; this is a question from the original analysis.", "complete": False}
 
