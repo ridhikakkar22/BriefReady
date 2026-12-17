@@ -1,163 +1,387 @@
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f8fc">
-  <title>BriefReady — VisionaryX</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f8f5ef">
+  <meta name="description" content="Turn unclear project ideas into structured, build-ready plans with BriefReady.">
+  <title>BriefReady — From Idea to Clarity</title>
   <link rel="stylesheet" href="/static/styles.css">
 </head>
+
 <body>
-  <header>
-    <a class="brand"><b>B</b> Brief<span>Ready</span></a>
-    <small>VISIONARYX · REQUIREMENTS REVIEW</small>
-  </header>
 
-  <main>
-    <section class="hero">
-      <label>PROJECT CLARITY WORKSPACE</label>
-      <h1>Make every project<br><em>start with clarity.</em></h1>
-      <p>Turn client requests into clear requirements, an approved concept and a downloadable starter project.</p>
-    </section>
+<header class="site-header">
+  <a href="#" class="brand">
+    <b>B</b> Brief<span>Ready</span>
+  </a>
+  <div class="header-right">
+    <span class="header-tag">BY VISIONARYX</span>
+    <a href="#workspace" class="header-link">Get started <span>↗</span></a>
+  </div>
+</header>
 
-    <section class="panel">
+<main>
+
+  <!-- HERO -->
+  <section class="landing-hero">
+
+    <div class="hero-copy">
+      <div class="eyebrow">
+        <span class="eyebrow-dot"></span>
+        YOUR IDEA DESERVES A BETTER START
+      </div>
+
+      <h1>
+        Big ideas.<br>
+        <em>Clear beginnings.</em>
+      </h1>
+
+      <p class="hero-description">
+        Stop guessing what to build. BriefReady turns your rough project
+        ideas into structured requirements, clear decisions and a
+        practical starting point.
+      </p>
+
+      <div class="hero-actions">
+        <a href="#workspace" class="hero-primary">
+          Start with your idea <span>↗</span>
+        </a>
+        <span class="hero-note">No perfect brief required.</span>
+      </div>
+
+      <div class="hero-proof">
+        <div class="proof-item">
+          <strong>01</strong>
+          <span>Understand</span>
+        </div>
+        <div class="proof-line"></div>
+        <div class="proof-item">
+          <strong>02</strong>
+          <span>Clarify</span>
+        </div>
+        <div class="proof-line"></div>
+        <div class="proof-item">
+          <strong>03</strong>
+          <span>Build</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Decorative editorial brief preview -->
+    <div class="hero-visual">
+      <div class="visual-orbit orbit-one"></div>
+      <div class="visual-orbit orbit-two"></div>
+
+      <div class="floating-note note-top">
+        <span class="note-icon">✳</span>
+        <div>
+          <strong>Idea detected</strong>
+          <small>Let's make it actionable</small>
+        </div>
+      </div>
+
+      <div class="brief-artifact">
+        <div class="artifact-top">
+          <span>PROJECT / 001</span>
+          <span class="artifact-status">IN PROGRESS</span>
+        </div>
+
+        <div class="artifact-rule"></div>
+
+        <span class="artifact-kicker">YOUR NEXT BIG THING</span>
+
+        <h2>From a thought<br>to a <em>plan.</em></h2>
+
+        <p>A little structure can take an idea a long way.</p>
+
+        <div class="artifact-divider"></div>
+
+        <div class="artifact-row">
+          <span>01 / Requirements</span>
+          <span class="artifact-check">✓</span>
+        </div>
+        <div class="artifact-row">
+          <span>02 / Clarification</span>
+          <span class="artifact-pending">···</span>
+        </div>
+        <div class="artifact-row">
+          <span>03 / Concept preview</span>
+          <span class="artifact-pending">—</span>
+        </div>
+
+        <div class="artifact-footer">
+          <span>BRIEFREADY</span>
+          <span>VISIONARYX STUDIO</span>
+        </div>
+      </div>
+
+      <div class="floating-note note-bottom">
+        <span class="sparkle">✦</span>
+        <span>Clarity looks good on you.</span>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- WORKSPACE -->
+  <section id="workspace" class="workspace-section">
+
+    <div class="section-heading">
+      <div>
+        <div class="eyebrow">THE WORKSPACE / 01</div>
+        <h2>Let's give your idea <em>direction.</em></h2>
+        <p>Tell us what you're thinking. We'll help you figure out the rest.</p>
+      </div>
+      <span class="workspace-number">01 — 05</span>
+    </div>
+
+    <div class="panel input-panel">
+      <div class="input-panel-heading">
+        <div>
+          <span class="panel-kicker">START HERE</span>
+          <h3>What are you looking to build?</h3>
+          <p>Describe your idea in your own words. Don't worry about missing details.</p>
+        </div>
+        <span class="input-sparkle">✳</span>
+      </div>
+
+      <textarea
+        id="request"
+        placeholder="For example: I want to create a platform that helps college students find mentors, discover opportunities and build skills..."
+        maxlength="12000"
+      ></textarea>
+
+      <div class="input-bottom">
+        <span id="count">0 / 12000</span>
+        <span>YOUR IDEA DOESN'T HAVE TO BE PERFECT.</span>
+      </div>
+
+      <div class="input-actions">
+        <p id="error" role="alert"></p>
+        <button id="analyze" class="primary-action">
+          Analyse my idea <span>↗</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="workflow-intro">
+      <span>HOW BRIEFREADY WORKS</span>
+      <p>Five steps. One clearer direction.</p>
+    </div>
+
+    <div class="process-track">
+      <div class="process-step active">
+        <span class="process-number">01</span>
+        <strong>Analyse</strong>
+        <small>Understand your idea</small>
+      </div>
+      <div class="process-connector"></div>
+      <div class="process-step">
+        <span class="process-number">02</span>
+        <strong>Clarify</strong>
+        <small>Answer key questions</small>
+      </div>
+      <div class="process-connector"></div>
+      <div class="process-step">
+        <span class="process-number">03</span>
+        <strong>Preview</strong>
+        <small>Explore your concept</small>
+      </div>
+      <div class="process-connector"></div>
+      <div class="process-step">
+        <span class="process-number">04</span>
+        <strong>Approve</strong>
+        <small>Confirm your direction</small>
+      </div>
+      <div class="process-connector"></div>
+      <div class="process-step">
+        <span class="process-number">05</span>
+        <strong>Build</strong>
+        <small>Get your starter files</small>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ANALYSIS RESULTS -->
+  <section id="results" class="results-section hidden">
+
+    <div class="section-heading results-heading">
+      <div>
+        <div class="eyebrow">YOUR IDEA / ANALYSIS</div>
+        <h2>Here's what we've <em>understood.</em></h2>
+        <p>Your idea, broken down into meaningful pieces.</p>
+      </div>
+      <button id="reset" class="secondary">Start over ↗</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat-card">
+        <span>CONFIRMED DETAILS</span>
+        <b id="cc">0</b>
+        <small>Already established</small>
+      </div>
+      <div class="stat-card">
+        <span>UNCLEAR DETAILS</span>
+        <b id="uc">0</b>
+        <small>Need more definition</small>
+      </div>
+      <div class="stat-card">
+        <span>MISSING DETAILS</span>
+        <b id="mc">0</b>
+        <small>Need your input</small>
+      </div>
+    </div>
+
+    <div class="cols">
+      <div class="panel result-panel">
+        <div class="result-label green">01 / WHAT'S CLEAR</div>
+        <h3>Confirmed details</h3>
+        <div id="confirmed"></div>
+      </div>
+
+      <div class="panel result-panel">
+        <div class="result-label amber">02 / WHAT NEEDS WORK</div>
+        <h3>Unclear details</h3>
+        <div id="unclear"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="result-label red">03 / WHAT'S MISSING</div>
+      <h3>Let's fill in the gaps.</h3>
+      <div id="missing" class="missing"></div>
+    </div>
+
+    <div class="cols">
+      <div class="panel">
+        <div class="result-label">YOUR PROJECT CHECKLIST</div>
+        <h3>Expected deliverables</h3>
+        <div id="deliverables"></div>
+      </div>
+
+      <div class="panel">
+        <div class="result-label">QUESTIONS TO CONSIDER</div>
+        <h3>Things worth thinking about</h3>
+        <div id="questions"></div>
+        <button id="copyq" class="secondary">Copy questions ↗</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="result-label">YOUR WORKING DOCUMENT</div>
       <div class="head">
         <div>
-          <small>01 / INPUT</small>
-          <h2>Client's project request</h2>
+          <h2>Project brief</h2>
+          <p>A structured version of your original idea.</p>
         </div>
-        <span>Paste the original wording</span>
+        <button id="copybrief" class="secondary">Copy brief ↗</button>
       </div>
-      <textarea id="request" maxlength="12000" placeholder="Example: Build a modern website quickly for my bakery. It should show our menu and allow customers to contact us..."></textarea>
-      <div class="actions">
-        <small id="count">0 / 12,000</small>
-        <button id="analyze">Review request →</button>
-      </div>
-      <p id="error" role="alert"></p>
-    </section>
 
-    <section id="results" class="hidden">
-      <div class="head">
+      <div id="original" class="original"></div>
+      <div id="fields"></div>
+      <div id="notice" class="notice"></div>
+    </div>
+
+    <!-- CLARIFICATION -->
+    <section id="clarification" class="panel workflow hidden">
+      <div class="section-heading">
         <div>
-          <small>02 / ANALYSIS</small>
-          <h2>Requirement review</h2>
+          <div class="eyebrow">STAGE 02 / CLARIFICATION</div>
+          <h2>Let's get <em>specific.</em></h2>
+          <p>One question at a time. Your answers help shape the project.</p>
         </div>
-        <button class="secondary" id="reset">New review</button>
+        <span class="stage-stamp">02 / 05</span>
       </div>
 
-      <div class="stats">
-        <div><b id="cc">0</b>Confirmed</div>
-        <div><b id="uc">0</b>Unclear</div>
-        <div><b id="mc">0</b>Missing</div>
+      <div id="clarifyProgress"></div>
+      <div id="clarifyQuestion"></div>
+
+      <textarea
+        id="clarifyAnswer"
+        placeholder="Write your answer here..."
+      ></textarea>
+
+      <div class="clarify-bottom">
+        <p id="clarifyStatus" aria-live="polite"></p>
+        <button id="submitAnswer" class="primary-action">
+          Submit answer <span>↗</span>
+        </button>
       </div>
-
-      <div class="cols">
-        <article class="panel">
-          <label class="green">CONFIRMED</label>
-          <h3>What the client explicitly said</h3>
-          <div id="confirmed"></div>
-        </article>
-        <article class="panel">
-          <label class="amber">UNCLEAR</label>
-          <h3>Needs clarification</h3>
-          <div id="unclear"></div>
-        </article>
-      </div>
-
-      <article class="panel">
-        <label class="red">MISSING</label>
-        <h3>Decisions not provided</h3>
-        <div id="missing" class="missing"></div>
-      </article>
-
-      <div class="cols">
-        <article class="panel">
-          <small>03 / DELIVERY</small>
-          <h3>Deliverables checklist</h3>
-          <div id="deliverables"></div>
-        </article>
-        <article class="panel">
-          <small>04 / CLIENT FOLLOW-UP</small>
-          <h3>Questions to ask</h3>
-          <button class="link" id="copyq">Copy questions</button>
-          <ol id="questions"></ol>
-        </article>
-      </div>
-
-      <article class="panel">
-        <div class="head">
-          <div>
-            <small>05 / FINAL DOCUMENT</small>
-            <h2>Editable project brief</h2>
-            <p>Review and edit this draft before sharing.</p>
-          </div>
-          <button id="copybrief">Copy brief ↗</button>
-        </div>
-        <div class="original">
-          <small>ORIGINAL REQUEST</small>
-          <p id="original"></p>
-        </div>
-        <div id="fields"></div>
-        <p class="notice" id="notice"></p>
-      </article>
-
-      <!-- ROUND 3: CLARIFICATION -->
-      <section id="clarification" class="panel workflow hidden">
-        <small>06 / INTERACTIVE CLARIFICATION</small>
-        <h2>Let's resolve the open questions.</h2>
-        <p>Answer one question at a time. Your answers will help refine the project concept.</p>
-        <div id="clarifyProgress"></div>
-        <div id="clarifyQuestion"></div>
-        <textarea id="clarifyAnswer" maxlength="3000" placeholder="Enter the client's answer..."></textarea>
-        <div class="actions">
-          <small id="clarifyStatus" aria-live="polite"></small>
-          <button id="submitAnswer">Submit answer →</button>
-        </div>
-      </section>
-
-      <!-- ROUND 3: CONCEPT PREVIEW -->
-      <section id="previewSection" class="panel workflow hidden">
-        <small>07 / VISUAL CONCEPT PREVIEW</small>
-        <h2>Explore the proposed concept.</h2>
-        <p>Review this lightweight concept before approving the scope.</p>
-        <button id="generatePreview">Generate concept preview →</button>
-        <p id="previewError" role="alert"></p>
-
-        <div id="previewContent" class="hidden">
-          <div class="concept-window">
-            <div class="concept-top">
-              <span>● ● ●</span>
-              <small>CONCEPT PREVIEW</small>
-            </div>
-            <div class="concept-hero">
-              <small>YOUR PROJECT CONCEPT</small>
-              <h2 id="previewTitle"></h2>
-              <p id="previewTagline"></p>
-              <span id="previewCTA" class="concept-cta"></span>
-            </div>
-            <div id="previewSections" class="concept-sections"></div>
-          </div>
-
-          <p id="previewNotice" class="notice"></p>
-
-          <div class="approval-area">
-            <h3>Review and approve</h3>
-            <p>Starter code will be generated only after you approve this concept.</p>
-            <label class="approval-label">
-              <input type="checkbox" id="approveScope">
-              I have reviewed and approve this concept and its proposed scope.
-            </label>
-            <button id="buildStarter" disabled>Approve & generate starter ZIP →</button>
-            <p id="buildStatus" role="status"></p>
-          </div>
-        </div>
-      </section>
     </section>
 
-    <footer>BRIEFREADY · BUILT BY VISIONARYX</footer>
-  </main>
+    <!-- PREVIEW -->
+    <section id="previewSection" class="panel workflow hidden">
 
-  <script src="/static/app.js"></script>
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">STAGE 03 / CONCEPT PREVIEW</div>
+          <h2>See your idea <em>take shape.</em></h2>
+          <p>Turn your confirmed direction into a visual concept.</p>
+        </div>
+        <span class="stage-stamp">03 / 05</span>
+      </div>
+
+      <button id="generatePreview" class="primary-action">
+        Generate concept preview <span>↗</span>
+      </button>
+
+      <p id="previewError" role="alert"></p>
+
+      <div id="previewContent" class="hidden">
+        <div class="concept-window">
+          <div class="concept-top">
+            <div class="browser-dots"><i></i><i></i><i></i></div>
+            <span>YOUR PROJECT / CONCEPT PREVIEW</span>
+            <span>LIVE CONCEPT</span>
+          </div>
+
+          <div class="concept-hero">
+            <small>YOUR CONCEPT STARTS HERE</small>
+            <h2 id="previewTitle"></h2>
+            <p id="previewTagline"></p>
+            <span id="previewCTA" class="concept-cta"></span>
+          </div>
+
+          <div id="previewSections" class="concept-sections"></div>
+        </div>
+
+        <p id="previewNotice" class="notice"></p>
+
+        <div class="approval-area">
+          <div class="eyebrow">STAGE 04 / YOUR DECISION</div>
+          <h3>Does this direction feel right?</h3>
+          <p>Review the concept before generating your starter code.</p>
+
+          <label class="approval-label">
+            <input type="checkbox" id="approveScope">
+            <span>I have reviewed the concept and approve this direction for starter-code generation.</span>
+          </label>
+
+          <div class="build-actions">
+            <span class="stage-stamp">04 → 05 / APPROVE & BUILD</span>
+            <button id="buildStarter" disabled class="primary-action">
+              Build my starter files <span>↗</span>
+            </button>
+          </div>
+
+          <p id="buildStatus" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+  </section>
+
+</main>
+
+<footer>
+  <div class="footer-brand">BRIEF<span>READY</span></div>
+  <p>MADE WITH INTENTION BY VISIONARYX</p>
+  <span>FROM IDEA TO CLARITY.</span>
+</footer>
+
+<script src="/static/app.js"></script>
 </body>
 </html>
