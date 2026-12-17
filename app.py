@@ -13,7 +13,11 @@ from google.genai import types
 
 ROOT = Path(__file__).parent
 load_dotenv(ROOT / '.env')
+
 app = FastAPI(title="BriefReady", version="2.0.0")
+
+from round3 import router as round3_router
+app.include_router(round3_router)
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")

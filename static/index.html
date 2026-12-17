@@ -1,1 +1,163 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BriefReady — VisionaryX</title><link rel="stylesheet" href="/static/styles.css"></head><body><header><a class="brand"><b>B</b> Brief<span>Ready</span></a><small>VISIONARYX · REQUIREMENTS REVIEW</small></header><main><section class="hero"><label>PROJECT CLARITY WORKSPACE</label><h1>Make every project<br><em>start with clarity.</em></h1><p>Paste a client's request. Separate what is confirmed from what needs clarification—before work begins.</p></section><section class="panel"><div class="head"><div><small>01 / INPUT</small><h2>Client's project request</h2></div><span>Paste the original wording</span></div><textarea id="request" placeholder="Example: Build a modern website quickly for my bakery. It should show our menu and allow customers to contact us..."></textarea><div class="actions"><small id="count">0 / 12,000</small><button id="analyze">Review request →</button></div><p id="error"></p></section><section id="results" class="hidden"><div class="head"><div><small>02 / ANALYSIS</small><h2>Requirement review</h2></div><button class="secondary" id="reset">New review</button></div><div class="stats"><div><b id="cc">0</b>Confirmed</div><div><b id="uc">0</b>Unclear</div><div><b id="mc">0</b>Missing</div></div><div class="cols"><article class="panel"><label class="green">CONFIRMED</label><h3>What the client explicitly said</h3><div id="confirmed"></div></article><article class="panel"><label class="amber">UNCLEAR</label><h3>Needs clarification</h3><div id="unclear"></div></article></div><article class="panel"><label class="red">MISSING</label><h3>Decisions not provided</h3><div id="missing" class="missing"></div></article><div class="cols"><article class="panel"><small>03 / DELIVERY</small><h3>Deliverables checklist</h3><div id="deliverables"></div></article><article class="panel"><small>04 / CLIENT FOLLOW-UP</small><h3>Questions to ask</h3><button class="link" id="copyq">Copy questions</button><ol id="questions"></ol></article></div><article class="panel"><div class="head"><div><small>05 / FINAL DOCUMENT</small><h2>Editable project brief</h2><p>Review and edit this draft before sharing.</p></div><button id="copybrief">Copy brief ↗</button></div><div class="original"><small>ORIGINAL REQUEST</small><p id="original"></p></div><div id="fields"></div><p class="notice" id="notice"></p></article></section><footer>BRIEFREADY · BUILT BY VISIONARYX</footer></main><script src="/static/app.js"></script></body></html>
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fc">
+  <title>BriefReady — VisionaryX</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header>
+    <a class="brand"><b>B</b> Brief<span>Ready</span></a>
+    <small>VISIONARYX · REQUIREMENTS REVIEW</small>
+  </header>
+
+  <main>
+    <section class="hero">
+      <label>PROJECT CLARITY WORKSPACE</label>
+      <h1>Make every project<br><em>start with clarity.</em></h1>
+      <p>Turn client requests into clear requirements, an approved concept and a downloadable starter project.</p>
+    </section>
+
+    <section class="panel">
+      <div class="head">
+        <div>
+          <small>01 / INPUT</small>
+          <h2>Client's project request</h2>
+        </div>
+        <span>Paste the original wording</span>
+      </div>
+      <textarea id="request" maxlength="12000" placeholder="Example: Build a modern website quickly for my bakery. It should show our menu and allow customers to contact us..."></textarea>
+      <div class="actions">
+        <small id="count">0 / 12,000</small>
+        <button id="analyze">Review request →</button>
+      </div>
+      <p id="error" role="alert"></p>
+    </section>
+
+    <section id="results" class="hidden">
+      <div class="head">
+        <div>
+          <small>02 / ANALYSIS</small>
+          <h2>Requirement review</h2>
+        </div>
+        <button class="secondary" id="reset">New review</button>
+      </div>
+
+      <div class="stats">
+        <div><b id="cc">0</b>Confirmed</div>
+        <div><b id="uc">0</b>Unclear</div>
+        <div><b id="mc">0</b>Missing</div>
+      </div>
+
+      <div class="cols">
+        <article class="panel">
+          <label class="green">CONFIRMED</label>
+          <h3>What the client explicitly said</h3>
+          <div id="confirmed"></div>
+        </article>
+        <article class="panel">
+          <label class="amber">UNCLEAR</label>
+          <h3>Needs clarification</h3>
+          <div id="unclear"></div>
+        </article>
+      </div>
+
+      <article class="panel">
+        <label class="red">MISSING</label>
+        <h3>Decisions not provided</h3>
+        <div id="missing" class="missing"></div>
+      </article>
+
+      <div class="cols">
+        <article class="panel">
+          <small>03 / DELIVERY</small>
+          <h3>Deliverables checklist</h3>
+          <div id="deliverables"></div>
+        </article>
+        <article class="panel">
+          <small>04 / CLIENT FOLLOW-UP</small>
+          <h3>Questions to ask</h3>
+          <button class="link" id="copyq">Copy questions</button>
+          <ol id="questions"></ol>
+        </article>
+      </div>
+
+      <article class="panel">
+        <div class="head">
+          <div>
+            <small>05 / FINAL DOCUMENT</small>
+            <h2>Editable project brief</h2>
+            <p>Review and edit this draft before sharing.</p>
+          </div>
+          <button id="copybrief">Copy brief ↗</button>
+        </div>
+        <div class="original">
+          <small>ORIGINAL REQUEST</small>
+          <p id="original"></p>
+        </div>
+        <div id="fields"></div>
+        <p class="notice" id="notice"></p>
+      </article>
+
+      <!-- ROUND 3: CLARIFICATION -->
+      <section id="clarification" class="panel workflow hidden">
+        <small>06 / INTERACTIVE CLARIFICATION</small>
+        <h2>Let's resolve the open questions.</h2>
+        <p>Answer one question at a time. Your answers will help refine the project concept.</p>
+        <div id="clarifyProgress"></div>
+        <div id="clarifyQuestion"></div>
+        <textarea id="clarifyAnswer" maxlength="3000" placeholder="Enter the client's answer..."></textarea>
+        <div class="actions">
+          <small id="clarifyStatus" aria-live="polite"></small>
+          <button id="submitAnswer">Submit answer →</button>
+        </div>
+      </section>
+
+      <!-- ROUND 3: CONCEPT PREVIEW -->
+      <section id="previewSection" class="panel workflow hidden">
+        <small>07 / VISUAL CONCEPT PREVIEW</small>
+        <h2>Explore the proposed concept.</h2>
+        <p>Review this lightweight concept before approving the scope.</p>
+        <button id="generatePreview">Generate concept preview →</button>
+        <p id="previewError" role="alert"></p>
+
+        <div id="previewContent" class="hidden">
+          <div class="concept-window">
+            <div class="concept-top">
+              <span>● ● ●</span>
+              <small>CONCEPT PREVIEW</small>
+            </div>
+            <div class="concept-hero">
+              <small>YOUR PROJECT CONCEPT</small>
+              <h2 id="previewTitle"></h2>
+              <p id="previewTagline"></p>
+              <span id="previewCTA" class="concept-cta"></span>
+            </div>
+            <div id="previewSections" class="concept-sections"></div>
+          </div>
+
+          <p id="previewNotice" class="notice"></p>
+
+          <div class="approval-area">
+            <h3>Review and approve</h3>
+            <p>Starter code will be generated only after you approve this concept.</p>
+            <label class="approval-label">
+              <input type="checkbox" id="approveScope">
+              I have reviewed and approve this concept and its proposed scope.
+            </label>
+            <button id="buildStarter" disabled>Approve & generate starter ZIP →</button>
+            <p id="buildStatus" role="status"></p>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <footer>BRIEFREADY · BUILT BY VISIONARYX</footer>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
