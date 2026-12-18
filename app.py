@@ -142,6 +142,7 @@ def _validate_analysis(result: dict, project_request: str) -> dict:
     return result
 
 
+
 def _ask_openrouter(prompt: str) -> dict:
     if not OPENROUTER_API_KEY:
         raise RuntimeError("OPENROUTER_API_KEY is not configured.")
@@ -149,12 +150,20 @@ def _ask_openrouter(prompt: str) -> dict:
     payload = {
         "model": OPENROUTER_MODEL,
         "messages": [
-            {"role": "system", "content": SYSTEM_INSTRUCTIONS},
+            {
+                "role": "system",
+                "content": (
+                    SYSTEM_INSTRUCTIONS
+                    + "\nReturn a concise, complete JSON object only. "
+                    "Do not include explanations or lengthy reasoning."
+                )
+            },
             {"role": "user", "content": prompt}
         ],
         "response_format": {"type": "json_object"},
         "temperature": 0.2,
-        "max_tokens": 6000
+        "max_tokens": 6000,
+        "reasoning_effort": "low"
     }
 
     req = urllib.request.Request(
@@ -173,41 +182,60 @@ def _ask_openrouter(prompt: str) -> dict:
         api_data = json.loads(response.read().decode("utf-8"))
 
     choices = api_data.get("choices") or []
+
     if not choices:
         raise ValueError(
-            f"OpenRouter returned no choices: {api_data.get('error', 'unknown error')}"
+            f"OpenRouter returned no choices: "
+            f"{api_data.get('error', 'unknown error')}"
         )
 
-    message = choices[0].get("message", {})
+    choice = choices[0]
+    message = choice.get("message") or {}
     content = message.get("content")
 
     if isinstance(content, str):
-        raw_text = content
+        raw_text = content.strip()
     elif isinstance(content, list):
         raw_text = "\n".join(
-            item["text"] for item in content
-            if isinstance(item, dict) and isinstance(item.get("text"), str)
-        )
+            item["text"]
+            for item in content
+            if isinstance(item, dict)
+            and isinstance(item.get("text"), str)
+        ).strip()
     else:
         raw_text = ""
-    if not raw_text.strip():
-        print("OPENROUTER DIAGNOSTIC:", {
+
+    if not raw_text:
+        print("OPENROUTER EMPTY RESPONSE:", {
             "model": api_data.get("model"),
-            "finish_reason": choices[0].get("finish_reason"),
-            "message_keys": list(message.keys()),
+            "finish_reason": choice.get("finish_reason"),
             "usage": api_data.get("usage"),
-            "error": api_data.get("error")
+            "message_keys": list(message.keys())
         })
-        raise ValueError("OpenRouter returned empty content.")
 
-    return json.loads(raw_text)
+        raise ValueError(
+            f"OpenRouter returned empty content. "
+            f"Finish reason: {choice.get('finish_reason')}"
+        )
 
-    print("OpenRouter response keys:", list(result.keys()) if isinstance(result, dict) else type(result).__name__)
-    if isinstance(result, dict):
-        print("OpenRouter field types:", {
-            key: type(value).__name__
-            for key, value in result.items()
-        })
+    # Handle JSON wrapped in Markdown code fences.
+    if raw_text.startswith("```"):
+        raw_text = raw_text.split("\n", 1)[-1]
+        if raw_text.rstrip().endswith("```"):
+            raw_text = raw_text.rstrip()[:-3].strip()
+
+    try:
+        result = json.loads(raw_text)
+    except json.JSONDecodeError as exc:
+        raise ValueError(
+            f"OpenRouter returned invalid JSON: {exc}"
+        ) from exc
+
+    if not isinstance(result, dict):
+        raise ValueError("OpenRouter response must be a JSON object.")
+
+    print("OpenRouter response successfully parsed.")
+    print("OpenRouter model used:", api_data.get("model"))
 
     return result
 
