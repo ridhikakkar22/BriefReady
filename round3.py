@@ -5,6 +5,8 @@ import json
 import os
 import re
 import zipfile
+import urllib.request
+import urllib.error
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -59,34 +61,107 @@ class BuildRequest(BaseModel):
     answers: list[Answer] = Field(default_factory=list)
 
 
-# ---------- Gemini helper ----------
+# ---------- AI helper: Gemini + OpenRouter fallback ----------
 
 def ask_gemini(prompt: str) -> str:
-    if not GEMINI_API_KEY:
+    """
+    Try Gemini first. If Gemini is unavailable or its quota is exhausted,
+    automatically use OpenRouter as the backup provider.
+    """
+    openrouter_api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
+    openrouter_model = os.getenv("OPENROUTER_MODEL", "openrouter/free").strip()
+
+    # Primary provider: Gemini
+    if GEMINI_API_KEY:
+        try:
+            client = genai.Client(api_key=GEMINI_API_KEY)
+            response = client.models.generate_content(
+                model=GEMINI_MODEL,
+                contents=prompt
+            )
+
+            if not response.text or not response.text.strip():
+                raise ValueError("Empty Gemini response.")
+
+            print(f"Round 3 completed using Gemini ({GEMINI_MODEL}).")
+            return response.text
+
+        except Exception as exc:
+            print(f"Round 3 Gemini error: {type(exc).__name__}: {exc}")
+            print("Trying OpenRouter backup...")
+
+    else:
+        print("Gemini API key is not configured. Trying OpenRouter backup...")
+
+    # Backup provider: OpenRouter
+    if not openrouter_api_key:
         raise HTTPException(
             status_code=503,
-            detail="Gemini API is not configured. Check the server environment."
+            detail="Gemini is unavailable and OPENROUTER_API_KEY is not configured."
         )
+
+    payload = {
+        "model": openrouter_model,
+        "messages": [
+            {
+                "role": "system",
+                "content": (
+                    "You are BriefReady, a careful product and website planning assistant. "
+                    "Follow the user's instructions and return only the requested output. "
+                    "When JSON is requested, return valid JSON without markdown fences."
+                )
+            },
+            {"role": "user", "content": prompt}
+        ],
+        "temperature": 0.2,
+        "max_tokens": 6000
+    }
+
+    request = urllib.request.Request(
+        "https://openrouter.ai/api/v1/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {openrouter_api_key}",
+            "Content-Type": "application/json",
+            "HTTP-Referer": "https://briefready.app",
+            "X-Title": "BriefReady"
+        },
+        method="POST"
+    )
 
     try:
-        client = genai.Client(api_key=GEMINI_API_KEY)
-        response = client.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=prompt
-        )
+        with urllib.request.urlopen(request, timeout=120) as response:
+            api_result = json.loads(response.read().decode("utf-8"))
 
-        if not response.text:
-            raise ValueError("Empty Gemini response.")
+        choices = api_result.get("choices") or []
+        if not choices:
+            raise ValueError(
+                f"OpenRouter returned no choices: {api_result.get('error', 'unknown error')}"
+            )
 
-        return response.text
+        message = choices[0].get("message", {})
+        content = message.get("content")
+
+        if isinstance(content, list):
+            content = "\n".join(
+                item.get("text", "")
+                for item in content
+                if isinstance(item, dict)
+            )
+
+        if not isinstance(content, str) or not content.strip():
+            raise ValueError("OpenRouter returned an empty response.")
+
+        print(f"Round 3 completed using OpenRouter ({openrouter_model}).")
+        return content
 
     except HTTPException:
         raise
     except Exception as exc:
-        print(f"Round 3 Gemini error: {type(exc).__name__}: {exc}")
+        print(f"Round 3 OpenRouter error: {type(exc).__name__}: {exc}")
         raise HTTPException(
             status_code=502,
-            detail="AI could not complete this step. Please try again."
+            detail="Both Gemini and OpenRouter failed during this step. Check the server terminal and API configuration."
         ) from exc
 
 
@@ -125,21 +200,77 @@ def clarify(request: ClarifyRequest):
             if isinstance(question, str) and question.strip():
                 candidates.append(question.strip())
 
-    answered = {
-        re.sub(r"\s+", " ", item.question.strip().lower())
-        for item in request.answers
-    }
-
+    # Remove exact duplicates while preserving question order.
     unique_questions = []
     seen = set()
 
     for question in candidates:
-        key = re.sub(r"\s+", " ", question.lower())
-        if key not in seen and key not in answered:
+        key = re.sub(r"\s+", " ", question.strip().lower())
+        if key not in seen:
             seen.add(key)
             unique_questions.append(question)
 
-    if not unique_questions:
+    answers = [
+        {"question": item.question, "answer": item.answer}
+        for item in request.answers
+    ]
+
+    answered_indices = set()
+
+    # Use AI to identify questions already covered by previous answers.
+    # Skip this call when no answers have been provided yet.
+    if answers and unique_questions:
+        prompt = f"""
+You are checking a product clarification conversation.
+
+Identify which pending questions have ALREADY been sufficiently answered
+by the client's previous answers.
+
+PENDING QUESTIONS:
+{json.dumps(
+    [{"index": i, "question": q}
+     for i, q in enumerate(unique_questions)],
+    ensure_ascii=False
+)}
+
+PREVIOUS QUESTION-ANSWER PAIRS:
+{json.dumps(answers, ensure_ascii=False)}
+
+Rules:
+- Detect semantic duplicates, even when wording is different.
+- A question is answered if a previous answer clearly addresses the
+  same requirement or decision.
+- Do not mark a question answered based on a vague or unrelated answer.
+- Do not assume missing details.
+- Return only valid JSON.
+
+Required format:
+{{"answered_indices": [0, 2]}}
+"""
+
+        try:
+            result = parse_json_response(ask_gemini(prompt))
+            indices = result.get("answered_indices", [])
+
+            if isinstance(indices, list):
+                answered_indices = {
+                    index for index in indices
+                    if isinstance(index, int)
+                    and not isinstance(index, bool)
+                    and 0 <= index < len(unique_questions)
+                }
+
+        except Exception as exc:
+            # If AI checking fails, continue with exact duplicate filtering.
+            print(f"Semantic clarification check skipped: {type(exc).__name__}")
+
+    remaining_questions = [
+        question
+        for index, question in enumerate(unique_questions)
+        if index not in answered_indices
+    ]
+
+    if not remaining_questions:
         return {
             "complete": True,
             "question": None,
@@ -149,8 +280,8 @@ def clarify(request: ClarifyRequest):
 
     return {
         "complete": False,
-        "question": unique_questions[0],
-        "remaining": len(unique_questions),
+        "question": remaining_questions[0],
+        "remaining": len(remaining_questions),
         "message": "Please answer this question before continuing."
     }
 
@@ -223,8 +354,6 @@ Rules:
 # ---------- Improvement 3: Approval-gated starter builder ----------
 
 @router.post("/build")
-
-
 def build_starter(request: BuildRequest):
     if request.approved is not True:
         raise HTTPException(
@@ -263,8 +392,6 @@ def build_starter(request: BuildRequest):
 
         product_cards = ""
 
-        
-
         product_images = [
             ("https://images.unsplash.com/photo-1578985545062-69928b1d9587", "Strawberry cream cake"),
             ("https://images.unsplash.com/photo-1578985545062-69928b1d9587", "Chocolate truffle cake"),
@@ -290,6 +417,7 @@ def build_starter(request: BuildRequest):
                 </div>
             </article>
             """
+
         enquiry_options = [
             "General Enquiry",
             "Product & Menu Enquiry",
@@ -669,14 +797,12 @@ a { color: inherit; }
     border: 1px solid #eee4dc;
     border-radius: 16px;
 }
-
 .product-image {
     height: 230px;
     overflow: hidden;
     background: #f1e7df;
     border-radius: 14px 14px 0 0;
 }
-
 .product-image img {
     width: 100%;
     height: 100%;
@@ -684,11 +810,9 @@ a { color: inherit; }
     object-fit: cover;
     transition: transform 0.4s ease;
 }
-
 .product-card:hover .product-image img {
     transform: scale(1.06);
 }
-
 .product-info { padding: 20px; }
 .product-info h3 { font-family: Georgia, serif; font-size: 21px; }
 .product-info p { color: #796c64; font-size: 14px; }

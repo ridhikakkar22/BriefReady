@@ -1,18 +1,19 @@
+
 import json
 import os
+import urllib.request
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
 from dotenv import load_dotenv
-
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from google import genai
 from google.genai import types
+from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).parent
-load_dotenv(ROOT / '.env')
+load_dotenv(ROOT / ".env")
 
 app = FastAPI(title="BriefReady", version="2.0.0")
 
@@ -20,10 +21,14 @@ from round3 import router as round3_router
 app.include_router(round3_router)
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "").strip()
+OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "openrouter/free").strip()
+
 
 class Request(BaseModel):
     request: str = Field(min_length=15, max_length=12000)
+
 
 RESPONSE_SCHEMA = {
     "type": "OBJECT",
@@ -118,63 +123,188 @@ Rules:
 9. Return only data matching the required JSON schema. Do not use markdown fences.
 """
 
-def analyze_with_gemini(project_request: str) -> dict:
-    if not GEMINI_API_KEY:
-        raise HTTPException(
-            status_code=503,
-            detail="Gemini API is not configured. Add GEMINI_API_KEY to your .env file and restart BriefReady."
+
+def _validate_analysis(result: dict, project_request: str) -> dict:
+    required_lists = (
+        "confirmed", "unclear", "missing",
+        "deliverables", "questions", "brief"
+    )
+    if not isinstance(result, dict) or any(
+        not isinstance(result.get(key), list) for key in required_lists
+    ):
+        raise ValueError("AI returned an unexpected analysis structure.")
+
+    result["original_request"] = project_request.strip()
+    result.setdefault(
+        "notice",
+        "AI-generated first draft. Verify every requirement with the client before approval."
+    )
+    return result
+
+
+def _ask_openrouter(prompt: str) -> dict:
+    if not OPENROUTER_API_KEY:
+        raise RuntimeError("OPENROUTER_API_KEY is not configured.")
+
+    payload = {
+        "model": OPENROUTER_MODEL,
+        "messages": [
+            {"role": "system", "content": SYSTEM_INSTRUCTIONS},
+            {"role": "user", "content": prompt}
+        ],
+        "response_format": {"type": "json_object"},
+        "temperature": 0.2,
+        "max_tokens": 6000
+    }
+
+    req = urllib.request.Request(
+        "https://openrouter.ai/api/v1/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+            "Content-Type": "application/json",
+            "HTTP-Referer": "https://briefready.app",
+            "X-Title": "BriefReady"
+        },
+        method="POST"
+    )
+
+    with urllib.request.urlopen(req, timeout=120) as response:
+        api_data = json.loads(response.read().decode("utf-8"))
+
+    choices = api_data.get("choices") or []
+    if not choices:
+        raise ValueError(
+            f"OpenRouter returned no choices: {api_data.get('error', 'unknown error')}"
         )
 
-    client = genai.Client(api_key=GEMINI_API_KEY)
+    message = choices[0].get("message", {})
+    content = message.get("content")
+
+    if isinstance(content, str):
+        raw_text = content
+    elif isinstance(content, list):
+        raw_text = "\n".join(
+            item["text"] for item in content
+            if isinstance(item, dict) and isinstance(item.get("text"), str)
+        )
+    else:
+        raw_text = ""
+    if not raw_text.strip():
+        print("OPENROUTER DIAGNOSTIC:", {
+            "model": api_data.get("model"),
+            "finish_reason": choices[0].get("finish_reason"),
+            "message_keys": list(message.keys()),
+            "usage": api_data.get("usage"),
+            "error": api_data.get("error")
+        })
+        raise ValueError("OpenRouter returned empty content.")
+
+    return json.loads(raw_text)
+
+    print("OpenRouter response keys:", list(result.keys()) if isinstance(result, dict) else type(result).__name__)
+    if isinstance(result, dict):
+        print("OpenRouter field types:", {
+            key: type(value).__name__
+            for key, value in result.items()
+        })
+
+    return result
+
+
+def analyze_with_gemini(project_request: str) -> dict:
     prompt = (
         f"{SYSTEM_INSTRUCTIONS}\n\n"
-        "Analyse this client request. Preserve exact evidence phrases and do not add facts.\n\n"
+        "Analyse this client request. Preserve exact evidence phrases and do not add facts.\n"
+        "Return only a valid JSON object matching the required analysis structure.\n\n"
         f"CLIENT REQUEST:\n{project_request}"
     )
 
+    # Primary provider: Gemini.
+    if GEMINI_API_KEY:
+        try:
+            client = genai.Client(
+                api_key=GEMINI_API_KEY,
+                http_options=types.HttpOptions(
+                    retry_options=types.HttpRetryOptions(
+                        attempts=2,
+                        initial_delay=1.0,
+                        max_delay=3.0,
+                        exp_base=2,
+                        http_status_codes=[408, 500, 502, 503, 504],
+                    ),
+                    timeout=60000,
+                ),
+            )
+
+            response = client.models.generate_content(
+                model=GEMINI_MODEL,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=RESPONSE_SCHEMA,
+                    temperature=0.2,
+                    max_output_tokens=6000,
+                ),
+            )
+
+            if not response.text or not response.text.strip():
+                raise ValueError("Gemini returned an empty response.")
+
+            result = _validate_analysis(
+                json.loads(response.text), project_request
+            )
+            print(f"Analysis completed using Gemini ({GEMINI_MODEL}).")
+            return result
+
+        except Exception as exc:
+            print(f"Gemini failed: {type(exc).__name__}: {exc}")
+            print("Trying OpenRouter backup...")
+
+    else:
+        print("Gemini API key is not configured. Trying OpenRouter backup...")
+
+    # Backup provider: OpenRouter.
     try:
-        response = client.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=RESPONSE_SCHEMA,
-                temperature=0.2,
-                max_output_tokens=6000,
-            ),
+        result = _validate_analysis(
+            _ask_openrouter(prompt), project_request
         )
-        raw_text = response.text
-        if not raw_text:
-            raise ValueError("The model returned an empty response.")
-        result = json.loads(raw_text)
-    except HTTPException:
-        raise
+        print(f"Analysis completed using OpenRouter ({OPENROUTER_MODEL}).")
+        return result
+
     except Exception as exc:
-        # Keep credentials and provider internals out of browser-facing errors.
-        print(f"Gemini analysis error: {type(exc).__name__}: {exc}")
+        print(f"OpenRouter failed: {type(exc).__name__}: {exc}")
         raise HTTPException(
             status_code=502,
-            detail="Gemini could not analyse this request right now. Check the API key, model availability, quota, and server log, then try again."
+            detail="Both Gemini and OpenRouter failed. Check the server terminal and API configuration."
         ) from exc
 
-    # Defensive checks and stable UI fields.
-    required_lists = ("confirmed", "unclear", "missing", "deliverables", "questions", "brief")
-    if not isinstance(result, dict) or any(not isinstance(result.get(k), list) for k in required_lists):
-        raise HTTPException(status_code=502, detail="Gemini returned an unexpected response format. Please try again.")
-    result["original_request"] = project_request.strip()
-    result.setdefault("notice", "AI-generated first draft. Verify every requirement with the client before approval.")
-    return result
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "ai_provider": "Gemini", "configured": bool(GEMINI_API_KEY), "model": GEMINI_MODEL}
+    return {
+        "status": "ok",
+        "primary_provider": "Gemini",
+        "gemini_configured": bool(GEMINI_API_KEY),
+        "gemini_model": GEMINI_MODEL,
+        "backup_provider": "OpenRouter",
+        "openrouter_configured": bool(OPENROUTER_API_KEY),
+        "openrouter_model": OPENROUTER_MODEL
+    }
+
 
 @app.post("/api/analyze")
 def run(x: Request):
     return analyze_with_gemini(x.request)
 
+
 @app.get("/")
 def home():
     return FileResponse(ROOT / "static" / "index.html")
 
-app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
+
+app.mount(
+    "/static",
+    StaticFiles(directory=ROOT / "static"),
+    name="static"
+)
